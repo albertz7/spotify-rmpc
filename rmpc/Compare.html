@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>rmpc · Source comparison</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#15161e;color:#c0caf5;margin:0;font:14px Consolas,monospace}aside{position:fixed;z-index:1000001;top:0;left:50%;transform:translateX(-50%);background:#15161e;display:flex;max-width:100vw;opacity:0;transition:opacity .15s}
+aside:hover,aside:focus-within,aside.hint{opacity:1}aside button,aside a{white-space:nowrap;padding:6px 9px;border:1px solid #7aa2f7;background:#15161e;color:#c0caf5;cursor:pointer;text-decoration:none;font:inherit}aside button:hover{background:#364a75}#original{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#15161e;z-index:1000000}dialog{background:#15161e;color:#c0caf5;border:1px solid #7aa2f7;max-width:440px;line-height:1.6}dialog button{background:#7aa2f7;border:none;padding:6px 14px;cursor:pointer}dialog::backdrop{background:#000a}body:has(#original:not([hidden])) aside{opacity:1}</style>
+<aside class="hint"><button id="snapshot">1 Original</button><button id="port">2 Port</button><button id="spot">3 Spotify</button><button id="info">?</button></aside>
+<img id="original" src="../Shortlist references/10.png" alt="Original rmpc screenshot" hidden>
+<dialog><p id="message"></p><form method="dialog"><button>Close</button></form></dialog>
+<script>
+const by=id=>document.getElementById(id), panel=document.querySelector('aside');
+function say(s){by('message').textContent=s;document.querySelector('dialog').showModal()}
+by('info').onclick=()=>say('Silent comparison. Press 1 for the original upstream screenshot, 2 for the desktop port or 3 for the Spotify tabs. Hover at the top center to see these buttons. In Vinyl, pull the record right to open it, left to put it back. Turn to seek. Next plays an instrumental example. Native pages only open in the installed extension.');
+setTimeout(()=>panel.classList.remove('hint'),3700);
+const examples=[
+ ['Utsu-P feat. 初音ミク','Gorgon','Unknown Album',255,'10.png',12,173,550,1444,807],
+ ['Karma','420 IN DOON','MAD DAWG 101',151,'05.png',311,117,358,1280,720],
+ ['Laufey','Falling Behind','Everything I Know About Love',174,'47.png',244,338,421,2557,1380]
+].map(([artist_name,title,album_title,len,img,x,y,w,W,H],i)=>({uri:'spotify:track:'+i,metadata:{artist_name,title,album_title,duration:len*1000,image_url:{img,x,y,w,W,H}}}));
+let current=0,at=117000,playing=true,volume=.6,shuffle=false,repeat=0,onSong=()=>{};
+function go(i){current=(i+3)%3;at=0;onSong()}
+setInterval(()=>{if(playing&&(at+=250)>=examples[current].metadata.duration)go(current+1)},250);
+const data=examples.map(({uri,metadata:m})=>({uri,name:m.title,artists:[{name:m.artist_name}],images:[{url:m.image_url}],type:'track'}));
+const items=['playlist','artist','album','show','audiobook','folder'].flatMap(type=>data.map((t,i)=>({...t,name:type==='artist'?t.artists[0].name:t.name,type,uri:'spotify:'+type+':'+i})));
+const names=['ガラテアの螺旋','ララララフレシア','ララララフレシア','Vulgar','Gorgon','Hades: The end','神劇的創造','阿吽のビーツ'];
+const rows=names.map((title,i)=>({uri:'sample'+i,title,artist:i<5?'Utsu-P':i===7?'羽生まゐご':'Yousei Teikoku',album:i<5?'Unknown Album':i===7?'魔法の扉':'the age of villains',len:[264,235,195,155,255,364,246,218][i]*1000,now:i===4}));
+window.Spicetify={
+ Player:{get data(){return {item:examples[current]}},isPlaying:()=>playing,getProgress:()=>at,getDuration:()=>examples[current].metadata.duration,seek:n=>at=n,back:()=>go(current-1),next:()=>go(current+1),togglePlay:()=>playing=!playing,getVolume:()=>volume,setVolume:v=>volume=v,getRepeat:()=>repeat,getShuffle:()=>shuffle,toggleRepeat:()=>repeat=(repeat+1)%3,toggleShuffle:()=>shuffle=!shuffle,addEventListener:(k,f)=>onSong=f},
+ get Queue(){return {nextTracks:[examples[(current+1)%3],examples[(current+2)%3]]}},
+ Platform:{History:{push:()=>{},location:{pathname:'/'}},LibraryAPI:{getContents:async()=>({items})},RootlistAPI:{getContents:async()=>({items})},PlayHistoryAPI:{getContents:async()=>({items:[...data,...data]})}},
+ rmpcExample:{rows,samples:[[16,16,16,972,240,240,240,170,208,240,240,68,48,48,48,61,208,208,208,59,176,240,240,39,176,208,208,36,16,48,48,29,16,16,48,29,16,48,80,29,48,16,48,27,144,144,144,27,176,176,176,26,48,80,80,25,144,176,176,25,112,144,144,22,48,80,112,22,80,80,80,21,144,240,240,19,48,48,80,18,16,80,112,18,240,208,240,17,144,176,208,16,112,112,112,16,80,112,112,15,48,112,144,14,240,112,208,14,144,208,208,12,48,112,112,11,240,176,240,11,112,144,176,11,80,16,144,11,208,144,240,10,176,208,240,10,16,80,80,10],[16,16,16,1827,48,48,48,99,48,16,16,87,80,48,48,51,48,48,16,41,112,80,80,37,80,80,48,24,80,80,80,19,208,176,176,16,240,240,240,16,144,112,112,13,112,112,112,9,144,144,144,7,176,144,144,7,112,112,80,6,144,112,80,6,176,176,144,6,112,80,48,5,176,144,112,5,240,208,176,4,144,144,112,4,240,240,208,3,208,208,208,3,208,208,176,3,176,176,176,2,208,144,144,2,80,48,16,1,240,208,208,1],[208,208,208,291,112,112,48,217,176,208,208,215,144,144,80,111,16,48,48,109,48,48,48,98,48,80,80,96,80,112,48,95,80,80,48,85,80,80,16,83,16,48,16,73,112,112,112,72,48,80,16,69,48,48,16,54,16,16,16,51,80,80,80,45,112,112,80,44,48,80,48,43,80,112,16,31,80,112,112,28,144,144,48,27,240,240,240,25,208,208,176,24,240,240,208,22,240,208,208,21,144,144,112,19,176,176,144,19,80,112,80,16,112,144,48,16,208,176,144,16,112,144,80,15,176,144,144,15,144,176,176,13,208,176,176,11,144,112,112,10]],levels:[2.4,9,4,7,5,6,13,8,5,10,9,4,8,6,9,4,7,5,13,8,9,10,6],
+ play:t=>go(Math.max(0,examples.findIndex(x=>x.uri===t.uri))),
+ page:p=>say('This opens '+p+' in the installed Spotify app. This offline copy only demonstrates the layout.'),
+ art(box,list){if(!list[0])return false;const {img,x,y,w,W,H}=list[0];if(img!=='10.png'){box.style.background=img==='05.png'?'repeating-radial-gradient(circle,#f9c775 0 8%,#994136 8% 12%)':'repeating-linear-gradient(45deg,#183739 0 10%,#94beb0 10% 15%)';return true}box.style.backgroundImage='url("../Shortlist references/'+img+'")';box.style.backgroundSize=W/w*100+'% '+H/w*100+'%';box.style.backgroundPosition=x/(W-w)*100+'% '+y/(H-w)*100+'%';return true},
+ lyrics:async u=>u.endsWith('1')?{}:{lyrics:{lines:Array.from({length:55},(_,i)=>({startTimeMs:i*5000,words:['Past the last stop on the line','The city flickers out of sight','And in the window of the train','I see the stars again'][i%4]}))}},
+ init(fn){const select=i=>{by('original').hidden=i!==1;if(i!==1)fn(i===2?'reference':'Queue');panel.classList.remove('hint')};['snapshot','port','spot'].forEach((k,i)=>by(k).onclick=()=>select(i+1));document.onkeydown=e=>{if(/^[123]$/.test(e.key)&&!e.composedPath().some(t=>t.tagName==='INPUT'))select(+e.key)};select(['#spotify','#vinyl'].includes(location.hash)?3:2);if(location.hash==='#vinyl')fn('Vinyl');else panel.classList.add('hint')}
+ }};
+panel.addEventListener('click',e=>e.target.blur());
+</script>
+<script src="rmpc-desktop.js"></script></html>
+

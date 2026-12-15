@@ -1,0 +1,6 @@
+{
+  "bg": "#15161e", "bar": "#1e2030", "fg": "#c0caf5", "dim": "#7885ac",
+  "accent": "#7aa2f7", "gold": "#e0af68", "select": "#364a75",
+  "meter": ["#ff2d7d", "#ff3e90", "#ff4fa3", "#ff5fb5", "#fc6fcb", "#e877e7", "#d27fff",
+            "#b585ff", "#998bff", "#8093ff", "#669cff", "#4aacff", "#31b9fb", "#1dc8f5"]
+}

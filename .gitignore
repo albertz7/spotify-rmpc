@@ -1,0 +1,7 @@
+*.exe
+*.log
+*.bak
+*.ini
+node_modules/
+rmpc/Port.png
+rmpc/Playlist-view.png
