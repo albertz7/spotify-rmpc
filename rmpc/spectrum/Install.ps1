@@ -6,7 +6,7 @@ $link = Join-Path ([Environment]::GetFolderPath('Startup')) 'rmpc Spectrum.lnk'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $binary = Join-Path $PSScriptRoot 'RmpcSpectrum.exe'
 if (!$Remove) {
-    & $compiler /nologo /optimize+ /platform:x64 /target:winexe "/out:$binary" "$PSScriptRoot\*.cs"
+    & $compiler /nologo /r:System.Web.Extensions.dll /optimize+ /platform:x64 /target:winexe "/out:$binary" "$PSScriptRoot\*.cs"
     if ($LASTEXITCODE -ne 0) {throw 'The spectrum helper failed to compile.'}
 }
 Get-Process -Name RmpcSpectrum -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target } | Stop-Process

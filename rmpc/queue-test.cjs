@@ -103,21 +103,22 @@ const {chromium}=require('playwright');
    Spicetify.GraphQL={Definitions:{searchArtists:'search',queryArtistOverview:'artist'},Request:async(def,v)=>
     def==='artist'?{data:{artistUnion:v.uri===artist.uri?artist:null}}:{data:{searchV2:{artists:{items:[{data:artist}]}}}}};
   });
-  await tab('Artists');await tab('Edit');
+  await page.evaluate(()=>{Spicetify.Platform.LibraryAPI.getContents=async()=>({items:[]})});
+  await tab('Artists');assert.equal(await page.getByText('+ Add',{exact:true}).count(),1);assert.ok(await page.locator('#findCollection').isHidden());await tab('Edit');assert.ok(await page.locator('#findCollection').isVisible());
   await page.locator('#filter').fill('Outside');await page.locator('#filter').press('Enter');
   await page.getByText('Outside library',{exact:true}).click();await tab('Done');
   assert.equal(await page.locator('.item').count(),1);
   await tab('Queue');await tab('Artists');
   await page.getByText('Outside library',{exact:true}).waitFor({timeout:2000});
   await tab('Edit');await page.locator('#filter').fill('https://open.spotify.com/artist/1234567890123456789012?si=abc');
-  await tab('Find');await page.getByText('Outside library',{exact:true}).click();await tab('Done');
+  await tab('+ Add');await page.getByText('Outside library',{exact:true}).click();await tab('Done');
   assert.equal(await page.locator('.item').count(),0);
   await page.evaluate(()=>{
    Spicetify.GraphQL={Definitions:{searchSuggestions:'suggest'},Request:async(def,v)=>({data:{searchV2:{topResultsV2:{itemsV2:[
     {item:{data:{uri:'spotify:artist:1234567890123456789012',profile:{name:v.query}}}}
    ]}}}})};
   });
-  await tab('Edit');await page.locator('#filter').fill('Fallback Artist');await tab('Find');
+  await tab('Edit');await page.locator('#filter').fill('Fallback Artist');await tab('+ Add');
   await page.getByText('Fallback Artist',{exact:true}).waitFor({timeout:2000});
   await page.evaluate(()=>{
    const S=Spicetify;
@@ -134,7 +135,7 @@ const {chromium}=require('playwright');
   });
   for(const type of ['album','playlist']){
    const name=type==='album'?'Albums':'Playlists';
-   await tab(name);await tab('Edit');
+   await tab(name);assert.ok(await page.locator('#findCollection').isHidden());await tab('Edit');
    const input=page.locator('#filter');
    await input.fill('Found');await input.press('Enter');
    const item=page.locator('.item');
@@ -142,22 +143,25 @@ const {chromium}=require('playwright');
    assert.equal(await item.count(),1);
    assert.ok((await item.innerText()).includes(type==='album'?'Artist A':'Owner A'));
    await item.click();
-   await input.fill('https://open.spotify.com/'+type+'/abcdefghij123456789012?si=test');await tab('Find');
-   await page.getByText('Linked '+type,{exact:true}).click({timeout:2500});await tab('Done');
+   await input.fill('https://open.spotify.com/'+type+'/abcdefghij123456789012?si=test');await tab(type==='playlist'?'Find':'+ Add');
+   await page.getByText('Linked '+type,{exact:true}).click({timeout:2500});await tab('Done');assert.ok(await page.locator('#findCollection').isHidden());
    assert.equal(await item.count(),2);
    await tab('Home');await tab(name);await item.first().waitFor({timeout:2000});
    assert.equal(await item.count(),2);
    await tab('Edit');assert.equal(await page.locator('.playCover').count(),0);await item.first().click();await tab('Done');
    assert.equal(await item.count(),1);assert.ok((await item.innerText()).includes('Linked '+type));
-   if(type==='playlist'){
+   if(type==='playlist'||type==='album'){
     await item.hover();
     await page.locator('.playCover').click();
-    assert.equal(await page.evaluate(()=>called.at(-1)),'spotify:playlist:abcdefghij123456789012');
+    assert.equal(await page.evaluate(()=>called.at(-1)),'spotify:'+type+':abcdefghij123456789012');
     assert.ok(await item.isVisible())
    }
    await item.click();
    if(type==='album'){
-    assert.ok(await page.locator('#playPlaylist').isHidden());
+    const before=await page.evaluate(()=>called.length);
+    await page.getByRole('button',{name:'Play album',exact:true}).click();
+    assert.equal(await page.evaluate(()=>called.length),before+1);
+    assert.equal(await page.evaluate(()=>called.at(-1)),'spotify:album:abcdefghij123456789012');
     assert.ok(await page.locator('#playlist').isVisible());
     assert.equal(await page.locator('#playlistName').innerText(),'Linked album');
     await page.keyboard.press('Escape');continue
@@ -185,7 +189,7 @@ const {chromium}=require('playwright');
    }
    assert.equal(await page.evaluate(()=>called.at(-1)),'spotify:'+type+':abcdefghij123456789012');
   }
-  await tab('Albums');await tab('Edit');await page.locator('#filter').fill('Slow');await tab('Find');
+  await tab('Albums');await tab('Edit');await page.locator('#filter').fill('Slow');await tab('+ Add');
   await tab('Playlists');await page.evaluate(()=>window.release());
   assert.ok((await page.locator('#list').innerText()).includes('Linked playlist'));
   console.log('Album and playlist name, link, duplicate, storage, removal, playback and late result checks passed');

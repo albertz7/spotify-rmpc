@@ -9,7 +9,8 @@ function libraryCard(t){
  setArt(img,artOf(t).length?artOf(t):artOf(t.album),name);
  info.append(el('div','ellipsis',name),el('small','ellipsis',by));
  b.append(img,info);configureItem(b,t);
- if(mode==='Playlists'&&!editing&&canonical(t.uri).startsWith('spotify:playlist:')){
+ if(!editing&&((mode==='Playlists'&&canonical(t.uri).startsWith('spotify:playlist:'))||
+              (mode==='Albums'&&t.uri.startsWith('spotify:album:')))){
   const card=el('div','playlistCard');
   img.querySelector('.start')?.remove();
   const shortcut=btn('▶',()=>playPlaylist(t,shortcut),'playCover');

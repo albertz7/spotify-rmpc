@@ -10,7 +10,7 @@ async function playPlaylist(t,button){
  try{
   const target=canonical(t.uri);
   await playItem({...t,uri:target});
-  rememberList(target)
+  if(target.startsWith('spotify:playlist:'))rememberList(target)
  }finally{button.disabled=false}
 }
 $('playPlaylist').onclick=()=>execute(()=>playPlaylist(opened.info,$('playPlaylist')));
@@ -69,7 +69,10 @@ function renderSongs(reset=false){
 function openPlaylist(t){
  const page=opened={source:mode,album:t.uri.startsWith('spotify:album:'),info:t,query:$('filter').value,scroll:$('list').scrollTop,
   uri:t.uri.replace(/^spotify:user:[^:]+:playlist:/,'spotify:playlist:'),rows:[],buttons:new Map(),ms:0,rendered:0};
- $('playPlaylist').hidden=page.album;
+ const playButton=$('playPlaylist');
+ playButton.hidden=false;
+ playButton.title=page.album?'Play album':'Play playlist';
+ playButton.setAttribute('aria-label',playButton.title);
  $('playlistName').textContent=t.name||t.title||(page.album?'Album':'Playlist');
  $('backList').setAttribute('aria-label','Back to '+mode);
  if(!page.album)rememberList(page.uri);

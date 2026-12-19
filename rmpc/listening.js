@@ -66,15 +66,32 @@ function statSong(item){
   const id=m[key.replace('name','uri')];
   artists.push({name:m[key],uri:id?.startsWith('spotify:artist:')?id:''})
  }
- if(!artists.length)for(const a of arrayOf(item.artists))artists.push({name:a.name,uri:a.uri});
+ for(const a of arrayOf(item.artists)){
+  const name=a.profile?.name||a.name;
+  if(!name)continue;
+  const found=artists.find(x=>x.uri&&x.uri===a.uri||x.name===name);
+  if(found)found.uri ||= a.uri;
+  else artists.push({name,uri:a.uri})
+ }
  if(!artists.length&&t.artist)artists.push({name:t.artist,uri:''});
  return {uri:t.uri,title:t.title,artist:artists.map(a=>a.name).join(', '),artists,album:t.album,albumUri:t.albumUri,
   cover:t.cover.filter(v=>imageUrl(v)).slice(0,2),ms:0,count:0}
 }
+function refreshSong(record,item){
+ const updated=statSong(item);
+ if(!updated.title)return;
+ record.title=updated.title;
+ if(updated.artists.length>=record.artists.length&&updated.artists.length){
+  for(const a of updated.artists)if(!a.uri)a.uri=record.artists.find(b=>b.name===a.name)?.uri||'';
+  record.artists=updated.artists;record.artist=updated.artist
+ }
+ if(updated.album)record.album=updated.album;
+ if(updated.albumUri)record.albumUri=updated.albumUri
+}
 function statPoint(){
  const snapshot=state(),item=snapshot?.item||P.data?.item;
  if(!item?.uri?.startsWith('spotify:track:'))return null;
- const duration=Number(safe(()=>P.getDuration(),0)||snapshot?.duration||item.metadata?.duration);
+ const duration=Number(safe(()=>P.getDuration(),0)||snapshot?.duration||item.metadata?.duration?.milliseconds||item.metadata?.duration);
  const pos=Number(position());
  if(!(duration>0)||!Number.isFinite(pos))return null;
  return {uri:item.uri,uid:item.uid,item,pos:clamp(pos,0,duration),duration,stamp:performance.now(),
@@ -83,7 +100,8 @@ function statPoint(){
 function creditTime(session,ms){
  if(!(ms>0))return;
  const song=session.record;
- if(!song.title)return;
+ if(!song.title){session.pending=(session.pending||0)+ms;return}
+ ms+=session.pending||0;session.pending=0;
  session.heard+=ms;song.ms+=ms;
  const play=!session.counted&&session.heard>=Math.min(30000,session.duration*.9);
  if(play){song.count++;session.counted=true}
@@ -102,15 +120,22 @@ function sampleStats(){
  const p=statPoint(),old=previousPoint;
  if(!p){
   flushStats();
-  if((state()?.item||P.data?.item)?.uri)playSession=null;
+  const missing=(state()?.item||P.data?.item)?.uri;
+  if(missing&&missing!==playSession?.record.uri)playSession=null;
   previousPoint=null;return
  }
  previousPoint=p;
  const dt=old?p.stamp-old.stamp:0;
- const same=old&&p.uri===old.uri&&(!old.uid||!p.uid||old.uid===p.uid);
+ const same=old&&p.uri===old.uri;
+ // A queue refresh may replace a UID without starting a new play.
+ const restart=same&&old.uid&&p.uid&&old.uid!==p.uid&&p.pos<2000&&old.pos>p.pos;
  const wrap=same&&old.active&&p.pos<old.pos&&dt>0&&dt<90000&&Math.abs(old.duration-old.pos+p.pos-dt)<600;
- const fresh=!playSession||p.uri!==playSession.record.uri||wrap||(old&&!same);
- if(old&&old.active&&dt>0&&dt<90000){
+ const fresh=!playSession||p.uri!==playSession.record.uri||wrap||restart;
+ if(!fresh&&(!playSession.record.title||!playSession.record.artists.length||old?.item!==p.item)){
+  refreshSong(playSession.record,p.item)
+ }
+ // When background timers are throttled, require matching media and wall clocks.
+ if(old&&old.active&&dt>0&&(dt<90000||Math.abs((fresh?old.duration+p.pos:p.pos)-old.pos-dt)<1500)){
   const advance=fresh?old.duration-old.pos:p.pos-old.pos;
   // A position jump is a seek. Credit only progress consistent with elapsed playback.
   if(advance>0&&advance<=dt+850&&(!fresh||Math.abs(advance+p.pos-dt)<1500))creditTime(playSession,Math.min(advance,dt+100))
@@ -118,14 +143,16 @@ function sampleStats(){
  if(fresh){
   const resume=resumePoint?.uri===p.uri&&p.pos>0&&Math.abs(resumePoint.pos-p.pos)<2500?resumePoint:null;
   resumePoint=null;
-  playSession={record:totals.get(p.uri)||statSong(p.item),duration:p.duration,heard:resume?.heard||0,counted:!!resume?.counted};
+  const record=totals.get(p.uri)||statSong(p.item);
+  if(totals.has(p.uri))refreshSong(record,p.item);
+  playSession={record,duration:p.duration,heard:resume?.heard||0,counted:!!resume?.counted};
   if(old){
    const remaining=old.duration-old.pos;
-   if(old.active&&dt>0&&dt<90000&&p.pos>0&&remaining<=dt+100&&Math.abs(remaining+p.pos-dt)<850)
+   if(old.active&&dt>0&&p.pos>0&&remaining<=dt+100&&Math.abs(remaining+p.pos-dt)<850)
     creditTime(playSession,Math.min(p.pos,Math.max(0,dt-remaining)));
    flushStats()
   }
- }else if(!playSession.record.title)playSession.record=statSong(p.item);
+ }
  if(!p.active&&old?.active){
   flushStats();
   if(mode==='Listening stats'&&!statsView.contains(selectedTrack))renderStats()

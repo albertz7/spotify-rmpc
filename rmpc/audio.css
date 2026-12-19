@@ -1,0 +1,25 @@
+#audioPage{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:1.2em;height:100%;padding:.9em 1em;overflow:auto;scrollbar-width:none}
+.outputs,.routing{overflow:auto;scrollbar-width:none;min-width:0}
+.outputs{padding-right:1.2em;border-right:1px solid var(--accent)}
+.outputs small,#audioAdvice,.audioEmpty{display:block;color:var(--dim);font-size:.88em;line-height:1.55}
+.outputs>small{margin-top:1.1em}
+.device{padding:.8em .55em;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65em;align-items:center;border-bottom:1px solid var(--bar)}
+.deviceName,dd{overflow-wrap:anywhere}
+.defaultOutput{background:var(--bar)}
+.defaultOutput .deviceName{color:var(--accent);font-weight:bold}
+.defaultLabel{padding-right:.5em}
+.audioButton{border:1px solid var(--dim);padding:.18em .55em;transition:background .13s,color .13s}
+.audioButton:enabled:is(:hover,:focus-visible){background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#signalTitle{color:var(--gold);font-size:1.14em;margin-top:.8em}
+#signalTrack{height:.6em;margin:.8em 0;background:var(--bar);position:relative}
+#signalTrack:after{position:absolute;inset:0;content:"";background:repeating-linear-gradient(to right,transparent 0 calc(2.5% - 2px),var(--bg) calc(2.5% - 2px) 2.5%)}
+#signalTrack i{display:block;background:var(--accent);height:100%;transition:width .35s}
+#signalDetails{display:grid;grid-template-columns:auto 1fr;gap:.55em 1em}
+#signalDetails dt{color:var(--accent)}
+#signalDetails dd{margin:0}
+#audioActions{display:flex;gap:.6em;flex-wrap:wrap;margin:.9em 0}
+@container (max-width:800px){
+ #audioPage{display:block}
+ .outputs,.routing{overflow:visible}
+ .outputs{border:0;margin-bottom:1.5em;padding:0}
+}

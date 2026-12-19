@@ -16,7 +16,7 @@ process.chdir(__dirname);
     name,uri:u('track',i===2?0:i),artists:[artist],album,duration:{milliseconds:130000},uid:'song'+i
    }));
    const onQueue=t=>({contextTrack:{uid:t.uid,uri:t.uri,metadata:{title:t.name,artist_name:artist.name,album_title:album.name,album_uri:album.uri}}});
-   const list=['boom','i like','playlist  ','Evening','playlist deluxe','rock and roll','kpop','Zebra'].map((name,i)=>({
+   const list=['boom','i like','playlist  ','Alberti','playlist deluxe','rock and roll','kpop','Zebra'].map((name,i)=>({
     uri:u('playlist',i),name,type:'playlist',canAddTo:true,lastPlayedAt:'2026-10-0'+(i+1)
    }));
    const clone=t=>JSON.parse(JSON.stringify(t));
@@ -129,4 +129,3 @@ process.chdir(__dirname);
   console.log('Queue, picker, selection, edits, undo, history, relevance, album navigation and responsive layout passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
-

@@ -58,6 +58,10 @@ async function lookup(q,tab){
    if(found.length)return found
   }catch{}
  }
+ if(!id&&type!=='playlist'){
+  const results=await fetchMusic(q,true).catch(()=>null);
+  if(results?.[tab]?.length)return results[tab]
+ }
  const path=id?type+'s/'+id:'search?type='+type+'&limit=10&q='+encodeURIComponent(q);
  const r=await S.CosmosAsync.get('https://api.spotify.com/v1/'+path);
  const rows=id?[r]:r?.[type+'s']?.items;
@@ -93,16 +97,17 @@ function resetCollection(name){
  find.title='Search Spotify by '+type+' name or link';
  const savedCards=safe(()=>JSON.parse(localStorage.getItem(collectionKey+'.cards')),[]);
  if(Array.isArray(savedCards))cards=savedCards.map(t=>card(t,type)).filter(Boolean)
+ if(type!=='playlist')find.textContent='+ Add';
  const edit=btn('Edit',()=>{
   clearSearch();editing=!editing;moving='';
   find.hidden=!editing;
-  $('filter').placeholder=find.hidden?'Filter':name.slice(0,-1)+' name or link · Enter';
+  $('filter').placeholder=editing?name.slice(0,-1)+' name or link · Enter':'Filter';
   edit.textContent=editing?'Done':'Edit';
   edit.setAttribute('aria-pressed',String(editing));
   $('filter').value='';renderItems()
  });
  edit.title='Select favorites and drag to arrange them. Done locks the order.';
- $('actions').append(edit,find)
+ $('actions').append(edit,find);
 }
 function collectionItems(){
  if(!curated)return items;

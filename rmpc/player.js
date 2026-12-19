@@ -45,6 +45,8 @@ function start(){
  <div id="queue"><div id="art"><div class="art" id="cover"></div></div>
  <div id="right"><div class="row labels"><span>Artist</span><span>Title</span><span>Album</span><span id="lengthLabel">Length</span></div>
  <div id="tracks"></div><div id="meter" hidden></div></div></div>
+ <div id="jam" hidden></div>
+ <div id="audioPage" hidden></div>
  <div id="listening" hidden></div>
  <div id="discover" hidden><div id="queryBar"><b>Search</b><input id="query" type="text" placeholder="Artists, playlists, albums, songs" spellcheck="false" autocorrect="off" autocomplete="off" aria-label="Search music"><button id="clearQuery" aria-label="Clear search">×</button><button id="submitQuery">Enter ↵</button></div><div id="results"></div></div>
  <div id="profile" hidden></div>
@@ -129,9 +131,9 @@ function start(){
   folder='';switchTo(name)
  }
  function navigation(){
-  const tabs=ref?['Queue','Directories','Artists','Album Artists','Albums','Genre','Playlists','Search']:['Home','Queue','Vinyl','Artists','Albums','Playlists','Search','More','Spotify'];
+  const tabs=ref?['Queue','Directories','Artists','Album Artists','Albums','Genre','Playlists','Search']:['Home','Queue','Vinyl','Jam','Artists','Albums','Playlists','Search','More','Spotify'];
   const path=H.location?.pathname;
-  const active=mode==='Native'?tabs.find(k=>paths[k]===path)||'Spotify':mode==='Playlist'?(opened?.album?'Albums':'Playlists'):mode==='Artist'?'Artists':mode==='Library'?'Home':mode==='Listening stats'?'More':mode;
+  const active=mode==='Native'?tabs.find(k=>paths[k]===path)||'Spotify':mode==='Playlist'?(opened?.album?'Albums':'Playlists'):mode==='Artist'?'Artists':mode==='Library'?'Home':['Audio','Listening stats'].includes(mode)?'More':mode;
   nav.replaceChildren();
   for(const name of tabs){
    const b=btn(name,()=>name==='More'?toggleMenu():choose(name),name===active?'on':'');
@@ -141,7 +143,7 @@ function start(){
  }
  function toggleMenu(){
   const menu=$('more');menu.hidden=!menu.hidden;if(menu.hidden)return;
-  const options=['Listening stats','Liked Songs','Your Episodes','Directories','Album Artists','Genre','Local Files','Music','Podcasts','Audiobooks','Live Events','All recents','Listening history','Spotify search','Spotify queue','Spotify lyrics','New releases','Discover','Marketplace','Settings','Spotify Home'];
+  const options=['Audio','Listening stats','Liked Songs','Your Episodes','Directories','Album Artists','Genre','Local Files','Music','Podcasts','Audiobooks','Live Events','All recents','Listening history','Spotify search','Spotify queue','Spotify lyrics','New releases','Discover','Marketplace','Settings','Spotify Home'];
   menu.replaceChildren(...options.map(t=>btn(t,()=>choose(t))));
   menu.prepend(btn(hideSpectrum?'Show spectrum':'Hide spectrum',toggleSpectrum))
  }
@@ -153,7 +155,8 @@ function start(){
  function switchTo(name,restore){
   if(demo&&(name==='Off'||name==='Native'))return S.rmpcExample.page('/');
   cancelDrag();seeking=false;closePicker();selectTrack(null);
-  mode=name;shell.dataset.page=name;paintQueue();if(mode!=='Queue'&&mode!=='Playlist')disconnect();
+  if(mode==='Audio')stopAudioCheck();
+  mode=name;shell.dataset.page=name;jam.visible(name==='Jam');paintQueue();if(mode!=='Queue'&&mode!=='Playlist')disconnect();
   const meterParent=mode==='Playlist'?$('sideQueue'):$('right');
   if(spectrum.parentElement!==meterParent)meterParent.append(spectrum);
   const native=mode==='Native',off=mode==='Off';
@@ -169,7 +172,9 @@ function start(){
   $('queue').hidden=name!=='Queue';$('vinyl').hidden=name!=='Vinyl';
   $('playlist').hidden=name!=='Playlist';
   $('discover').hidden=name!=='Search';$('profile').hidden=name!=='Artist';
-  $('library').hidden=['Queue','Vinyl','Playlist','Search','Artist','Listening stats'].includes(name);
+  $('library').hidden=['Queue','Vinyl','Playlist','Search','Artist','Listening stats','Audio','Jam'].includes(name);
+  $('audioPage').hidden=name!=='Audio';
+  if(name==='Audio')startAudioCheck();
   $('listening').hidden=name!=='Listening stats';
   if(name==='Listening stats')renderStats();
   if(name==='Artist'&&restore)artistStats?.show();
@@ -178,7 +183,7 @@ function start(){
   $('lengthLabel').textContent=ref?'Len':'Length';
   if(!$('library').hidden)readLibrary(name,restore);
   tick();
-  if(mode==='Vinyl'&&openRecord&&uri&&!lyricState)loadLyrics()
+  if(mode==='Vinyl'&&openRecord&&uri&&(!lyricState||lyricState==='error'))loadLyrics()
  }
  function fill(r,n){r.value=n;r.style.setProperty('--fill',clamp(n/Number(r.max)*100,0,100)+'%')}
  function seek(n){if(duration>0){seekGuard=performance.now()+280;time=clamp(Math.round(n),0,Math.max(0,duration-1));execute(()=>transport('seek',time));progress(time)}}
@@ -191,6 +196,9 @@ function start(){
  /*LYRIC_ENGINE*/
  const disc=$('disc'),vinyl=$('vinyl'),words=$('words');
  const overlay=makeLyricsOverlay(words,$('lines'),seek,noMotion);
+ vinyl.addEventListener('click',e=>{
+  if(e.target===vinyl&&layout==='lyrics'&&!drag)overlay.resync(position())
+ });
  let openRecord=false,layout='',animation=0,seekGuard=0;
  function layoutVinyl(){
   if(drag||mode!=='Vinyl')return;
@@ -205,7 +213,7 @@ function start(){
  }
  function flip(){
   openRecord=!openRecord;
-  if(openRecord&&uri&&(!lyricState||lyricState==='error'))loadLyrics();
+  if(openRecord&&uri&&!['loading','waiting','ready'].includes(lyricState))loadLyrics();
   layoutVinyl()
  }
  function renderWords(n){
@@ -234,7 +242,7 @@ function start(){
   disc.setPointerCapture(e.pointerId);
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,size:r.width,
    radius:Math.hypot(dx,dy),a:Math.atan2(dy,dx),angle,rotation:0,ms:time,
-   at:time,uri,kind:'pending',direction:openRecord?-1:1,
+   at:time,uri,kind:'pending',moved:false,direction:openRecord?-1:1,
    threshold:clamp(r.width*.105,26,56),maxDrift:0};
   e.preventDefault();disc.focus({preventScroll:true})
  };
@@ -246,6 +254,7 @@ function start(){
   const delta=Math.atan2(Math.sin(a-d.a),Math.cos(a-d.a));
   d.a=a;
   d.maxDrift=Math.max(d.maxDrift,Math.abs(radius-d.radius));
+  if(distance>=5)d.moved=true;
   if(distance<5&&d.kind==='pending'){d.rotation=0;d.a=Math.atan2(d.y-d.cy,d.x-d.cx);return}
   if(radius>d.size*.065)d.rotation+=delta;
   if(d.kind==='pending'){
@@ -283,6 +292,7 @@ function start(){
   moveRecord(e);
   const d=clearDrag();
   if(d.uri!==currentTrack().uri){progress(time);return}
+  if(!d.moved&&d.uri){press('play');return}
   const x=(e.clientX-d.x)*d.direction,y=Math.abs(e.clientY-d.y);
   if(d.kind==='slide'&&x>=d.threshold&&x>=y*1.08)flip();
   else if(d.kind==='turn'&&Math.abs(d.ms-d.at)>75){seek(d.ms);return}
@@ -313,8 +323,39 @@ function start(){
   }
   lastFrame=t;animation=requestAnimationFrame(animate)
  }
+ async function spotifyLyrics(u,id){
+  if(demo)return S.rmpcExample.lyrics(u);
+  if(!/^spotify:track:[a-zA-Z0-9]+$/.test(u))return null;
+  const host='https://spclient.wg.spotify.com/color-lyrics/v2';
+  const endpoint='/track/'+u.split(':')[2];
+  const builder=platform.RequestBuilder||safe(()=>platform.Registry.resolve(Symbol.for('RequestBuilder')));
+  for(let attempt=0;attempt<2;attempt++){
+   if(attempt)await new Promise(done=>setTimeout(done,650));
+   if(id!==request)return null;
+   const art=imageUrl(track.m?.image_url)||imageUrl(track.cover[0]);
+   const path=endpoint+(art?'/image/'+encodeURIComponent(art):'');
+   let timeout;
+   try{
+    const lookup=!attempt&&builder?.build?builder.build().withHost(host).withPath(path)
+     .withQueryParameters({format:'json',vocalRemoval:false}).withEndpointIdentifier('/track/{trackId}').send():
+     S.CosmosAsync.get(host+path+'?format=json&vocalRemoval=false');
+    const response=await Promise.race([lookup,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('timeout')),5000)})]);
+    const result=response?.body??response;
+    const status=response?.status||result?.code||result?.error?.status;
+    if(status===429||status===403||status===401)throw Object.assign(Error('lyrics unavailable'),{status});
+    if(result?.lyrics?.lines?.length)return result;
+    if(attempt){
+     if(status>=400&&status!==404||result?.error&&!status)throw Error('lyrics unavailable');
+     return null
+    }
+   }catch(e){
+    const status=e?.status||e?.response?.status;
+    if(attempt||[401,403,429].includes(status))throw e
+   }finally{clearTimeout(timeout)}
+  }
+ }
  async function loadLyrics(){
-  const id=++request, u=uri, m=track.m;
+  const id=++request, u=uri;
   lyricState='loading';renderWords(time);
   // A short lookup between two vocal tracks shouldn't bounce the disc.
   const settle=setTimeout(()=>{
@@ -323,18 +364,13 @@ function start(){
    }
   },550);
   try{
-   let result;
-   if(demo)result=await S.rmpcExample.lyrics(u);
-   else if(/^spotify:track:[a-zA-Z0-9]+$/.test(u)&&m.has_lyrics!=='false'){
-    const art=imageUrl(m.image_url)||imageUrl(track.cover[0]);
-    const path='https://spclient.wg.spotify.com/color-lyrics/v2/track/'+u.split(':')[2]+(art?'/image/'+encodeURIComponent(art):'')+'?format=json&vocalRemoval=false';
-    result=await Promise.race([S.CosmosAsync.get(path),new Promise((_,rej)=>setTimeout(()=>rej(Error('timeout')),8500))])
-   }
+   const result=await spotifyLyrics(u,id);
    if(id!==request)return;
-   if(result?.error||result?.status>=400)throw Error(String(result.status||result.error?.status));
    const lines=result?.lyrics?.lines||[];
-   lyrics=lines.map(l=>({text:prep(l.words),ms:Number(l.startTimeMs)})).filter(l=>l.text&&l.text!=='♪'&&Number.isFinite(l.ms)&&l.ms>=0).sort((a,b)=>a.ms-b.ms);
-   if(!lyrics.some(l=>l.ms>0))lyrics=[];
+   const parsed=lines.map(l=>({text:prep(l.words),ms:Number(l.startTimeMs)})).filter(l=>l.text&&l.text!=='♪');
+   const timed=parsed.filter(l=>Number.isFinite(l.ms)&&l.ms>=0);
+   lyrics=result?.lyrics?.syncType!=='UNSYNCED'&&timed.some(l=>l.ms>0)?
+    timed.sort((a,b)=>a.ms-b.ms):parsed.map(l=>({text:l.text,ms:null}));
    lyricState=lyrics.length?'ready':'none'
   }catch(e){if(id!==request)return;lyricState=String(e).includes('404')?'none':'error'}
   finally{clearTimeout(settle)}
@@ -425,6 +461,7 @@ function start(){
   if(mode==='Search'||mode==='Artist')markDiscovery();
   if(mode==='Queue'||mode==='Playlist'){refreshQueue();updateMeter();if(mode==='Playlist')markCurrent()}
   if(mode==='Vinyl'&&!animation)animation=requestAnimationFrame(animate);
+  if(mode==='Jam')jam.tick();
   paintControls();
   if(!seeking&&!drag)progress(time);
   pollVolume();
@@ -611,12 +648,13 @@ function start(){
  document.addEventListener('keydown',e=>{
   if(e.altKey&&e.shiftKey&&e.code==='KeyR'){e.preventDefault();e.stopPropagation();toggle();return}
   if(mode==='Off'||mode==='Native')return;
+  if(mode==='Jam'&&e.composedPath().some(t=>t.tagName==='INPUT')&&e.key!=='Escape'){e.stopPropagation();return}
   if(editorKey(e))return;
   if(e.key==='Escape'){
    if(!$('more').hidden)$('more').hidden=true;
    else if(mode==='Playlist')closePlaylist();
    else if(mode==='Artist')leaveArtist();
-   else if(mode==='Listening stats')choose('Home');
+   else if(mode==='Listening stats'||mode==='Audio'||mode==='Jam')choose('Home');
    else if(drag)cancelDrag();
    else if(document.fullscreenElement||mode==='Native')return;
    else choose('Spotify');
@@ -624,7 +662,9 @@ function start(){
   }
   if(e.composedPath().includes($('songFilter')))e.stopPropagation();
   if(e.composedPath().includes($('filter'))){
-   if(e.key==='Enter'&&editing&&curated&&!e.isComposing){e.preventDefault();$('findCollection')?.click()}
+   if(e.key==='Enter'&&curated&&editing&&!e.isComposing){
+    e.preventDefault();$('findCollection')?.click()
+   }
    e.stopPropagation()
   }
  },true);

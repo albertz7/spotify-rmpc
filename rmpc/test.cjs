@@ -55,8 +55,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),url=
   assert.equal(await getTime(),stamp)
  };
  assert.equal(await get('#showWords,#tip').count(),0);
- await layout('sleeved');await slide(1);await layout('lyrics');
+ const checkClick=async()=>{
+  const r=await get('#disc').boundingBox(),x=r.x+r.width*.76,y=r.y+r.height*.5;
+  const playing=()=>p.evaluate(()=>Spicetify.Player.isPlaying());
+  assert.equal(await playing(),false);
+  await p.mouse.click(x,y);assert.equal(await playing(),true);
+  await p.mouse.click(x,y);assert.equal(await playing(),false);
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+6,y);await p.mouse.move(x,y);await p.mouse.up();
+  assert.equal(await playing(),false)
+ };
+ await layout('sleeved');await checkClick();await slide(1);await layout('lyrics');
  await p.waitForTimeout(720);
+ await checkClick();
  await turn(1);await turn(-1);
  await turn(1,false,-Math.PI/2);await turn(-1,false,Math.PI/2);
  const active=await get('#lines .lit').elementHandle();
@@ -67,7 +77,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),url=
  await turn(-1,true);await layout('centered');await p.waitForTimeout(710);
  const bounds=await get('#disc').boundingBox();assert.ok(Math.abs(bounds.x+bounds.width/2-722)<2);
  assert.equal(await get('#sleeve').evaluate(n=>getComputedStyle(n).opacity),'0');
- await slide(-1);await layout('sleeved');await p.waitForTimeout(700);
+ await checkClick();await slide(-1);await layout('sleeved');await p.waitForTimeout(700);
  await slide(1);await layout('centered');await click('#next');await layout('lyrics');
  await p.waitForTimeout(700);await slide(-1);await layout('sleeved');await click('#next');await layout('sleeved');
  await get('#disc').focus();await p.keyboard.press('Enter');await layout('lyrics');

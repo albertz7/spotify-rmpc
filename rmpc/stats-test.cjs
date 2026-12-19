@@ -96,6 +96,23 @@ process.chdir(__dirname);
   await page.reload();
   await init('second');
   assert.deepEqual(await values(),['0s','0','0']);
+  await page.evaluate(()=>{
+   step(0,0,true,'Background',240000);
+   Spicetify.Player.data.item.uid='a';
+   step(15000,15000);
+   Spicetify.Player.data.item.uid='b';
+   step(18000,33000);
+   step(120000,153000,false);
+  });
+  assert.deepEqual(await values(),['2m 33s','1','1']);
+  await page.evaluate(()=>{
+   step(0,0,true,'Delayed',180000);
+   const m=Spicetify.Player.data.item.metadata;
+   m.title='';step(10000,10000);
+   m.title='Delayed';step(20000,30000);
+   step(120000,31000,false)
+  });
+  assert.deepEqual(await values(),['3m 3s','2','2']);
   assert.deepEqual(errors,[]);
   console.log('Listening stats passed: hidden playback, seek, pause, repeat, short tracks, rankings, artist page, responsive layout, reload and account isolation.');
  }finally{await browser.close()}

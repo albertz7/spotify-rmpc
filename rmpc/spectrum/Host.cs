@@ -52,7 +52,8 @@ static class Host {
         }
         return pid;
     }
-    static bool Upgrade(NetworkStream stream){
+    static bool Upgrade(NetworkStream stream,out bool outputs){
+        outputs=false;
         StringBuilder header=new StringBuilder();
         while(header.Length<8192){
             int v=stream.ReadByte();if(v<0)return false;
@@ -60,7 +61,8 @@ static class Host {
             if(v==10&&header.ToString().EndsWith("\r\n\r\n"))break;
         }
         string[] lines=header.ToString().Split(new[]{"\r\n"},StringSplitOptions.None);
-        if(header.Length>=8192||lines[0]!="GET /rmpc-spectrum-v1 HTTP/1.1")return false;
+        outputs=lines[0]=="GET /rmpc-audio-v1 HTTP/1.1";
+        if(header.Length>=8192||!outputs&&lines[0]!="GET /rmpc-spectrum-v1 HTTP/1.1")return false;
         var fields=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(string line in lines){
             int i=line.IndexOf(':');if(i>0)fields[line.Substring(0,i)]=line.Substring(i+1).Trim();
@@ -81,7 +83,9 @@ static class Host {
         if(!SpotifyPeer(peer)){Report("Non-Spotify client refused");return;}
         Report("Accepted Spotify peer");
         var stream=peer.GetStream();
-        if(!Upgrade(stream)){Report("Upgrade refused");return;}
+        bool outputs;
+        if(!Upgrade(stream,out outputs)){Report("Upgrade refused");return;}
+        if(outputs){Outputs.Serve(stream);return;}
         int pid=SpotifyRoot();if(pid==0)return;
         using(var process=Process.GetProcessById(pid))
         using(var audio=new Loopback()){
@@ -108,6 +112,8 @@ static class Host {
     }
     [MTAThread]
     static int Main(string[] args){
+        if(args.Length==1&&args[0]=="--outputs"){Outputs.Check("status");return 0;}
+        if(args.Length==2&&args[0]=="--use-output"){Outputs.Check("use:"+args[1]);return 0;}
         if(args.Length==1&&args[0]=="--test"){
             try{
                 Bands.Test();

@@ -170,6 +170,10 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:1px;height:1.1em;b
 #playPlaylist:hover,#playPlaylist:focus-visible,.playCover:active{background:var(--accent);color:var(--bg)}
 @media(hover:none){.playCover{opacity:1;pointer-events:auto}}
 @media(prefers-reduced-motion:reduce){#playPlaylist,.playCover{transition:none}}
+#words.plainLyrics{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+#words.plainLyrics #lines{padding:15cqh 0}
+#words.plainLyrics #lines div{white-space:pre-wrap;overflow-wrap:anywhere;font:600 clamp(17px,min(1.85cqw,5cqh),42px)/1.35 'Segoe UI',sans-serif;padding:.28em 0;color:var(--fg)}
+
 
 
 

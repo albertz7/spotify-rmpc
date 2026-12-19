@@ -1,0 +1,46 @@
+#jam{height:100%;display:grid;grid-template-columns:clamp(21em,29%,29em) minmax(0,1fr);overflow:auto;scrollbar-width:none}
+#jam aside,#jam section{min-width:0;padding:.85em 1em;overflow:auto;scrollbar-width:none}
+#jam aside{border-right:1px solid var(--accent)}
+#jam section,#jSketch{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.85em}
+.jHeading,.jRow,#jTools,#jColors,#jIncoming,#jOutgoing{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.jHeading{justify-content:space-between;color:var(--accent);font-weight:bold;min-height:1.9em}
+#jam button{padding:.2em .62em;color:var(--fg);font-weight:normal}
+#jam button:is(.on,:enabled:hover,:focus-visible){background:var(--accent);color:var(--bg)}
+#jam small,#jam summary{display:block;font-size:.89em;color:var(--dim);font-weight:normal;line-height:1.55}
+#jam summary{display:list-item;cursor:pointer}
+#jam details{margin-top:.6em}
+#jam details input{margin-top:.35em;width:100%}
+#jNow{display:grid;grid-template-columns:min(9.5em,37%,22cqh) 1fr;align-items:center;gap:1em;margin:1em 0}
+#jStatus{font-size:1.15em;color:var(--gold)}
+#jam #jDetail{margin-top:.25em;color:var(--fg)}
+.jListener{display:grid;grid-template-columns:4.4em 1fr auto;align-items:center;gap:.5em;margin:.45em 0}
+.jListener progress{appearance:none;height:.37em;width:100%;min-width:0}
+.jListener progress::-webkit-progress-bar{background:var(--bar)}
+.jListener progress::-webkit-progress-value{background:var(--accent)}
+#jRemote::-webkit-progress-value{background:var(--gold)}
+.jListener+.jListener{padding-bottom:1em;border-bottom:1px solid var(--bar);margin-bottom:.75em}
+.jRow{margin:.9em 0}
+#jam :is(.jRow,#jTools,#jOutgoing) button:not(.on):enabled:not(:hover):not(:focus-visible){background:var(--bar)}
+#jam :is(#jInstruction,#jSetup>small:first-child){color:var(--fg);margin-top:.5em}
+#jam #jError{color:var(--gold);margin-top:.5em}
+#jIncoming,#jOutgoing{margin-top:.7em;flex-wrap:nowrap}
+#jam input{min-width:0;flex:1;border:0;border-bottom:1px solid var(--dim);background:var(--bar);padding:.4em .5em}
+#jSketch{grid-template-rows:minmax(0,1fr) auto}
+#jPaper{position:relative;overflow:clip;container-type:size;touch-action:none;user-select:none;cursor:crosshair;outline:1px solid var(--select);background:radial-gradient(circle,color-mix(in srgb,var(--dim) 25%,transparent) 1px,transparent 1.3px) center/2em 2em}
+#jRail{position:relative;will-change:transform}
+#jRail svg{position:absolute;inset:0 auto auto 0;width:100%;height:auto;overflow:visible;pointer-events:none}
+#jam #jRail :is(button,div){display:block;width:100%;padding:.35em 12%;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:crosshair;background:none;color:white;font:650 3.45cqw/1.24 'Segoe UI',sans-serif;opacity:var(--opacity,.13);transition:opacity .52s cubic-bezier(.22,1,.36,1)}
+#jam #jRail button:is(.lit,:focus-visible){opacity:1}
+#jam #jRail button:hover{opacity:.9}
+#jam #jPaper.reading button:not(.lit){opacity:.54}
+#jPaper.plainLyrics{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+#jPaper.plainLyrics #jRail{padding:8% 0}
+#jam #jRail div{opacity:1;color:var(--fg)}
+#jColors{margin-right:auto;padding:.3em;gap:.85em}
+#jam #jColors button{height:1.07em;width:1.07em;padding:0}
+#jColors [aria-pressed=true],#jam #jColors button:hover{outline:1px solid var(--fg);outline-offset:3px}
+@container (max-width:740px){
+ #jam{grid-template-columns:1fr;grid-template-rows:auto max(26em,80cqh)}
+ #jam aside{border-right:0;border-bottom:1px solid var(--accent)}
+ #jNow{grid-template-columns:5em 1fr}
+}
